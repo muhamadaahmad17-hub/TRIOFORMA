@@ -5,6 +5,7 @@ import {
   buildQuoteSummaryText,
   buildQuoteWhatsAppUrl,
   calculateQuoteTotals,
+  calculateVolumeProgress,
   formatBRL,
   generateProtocolNumber,
   validateOrderCustomer,
@@ -41,14 +42,21 @@ export function QuoteDrawer({
   const [copied, setCopied] = useState(false);
 
   const totals = calculateQuoteTotals(items);
+  const volumeProgress = calculateVolumeProgress(totals.totalUnits);
 
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') onClose();
     }
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -117,36 +125,36 @@ export function QuoteDrawer({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-white h-full flex flex-col border-l border-[#D8D8D2] shadow-2xl"
+        className="w-full max-w-lg bg-white h-[100dvh] flex flex-col border-l border-[#D8D8D2] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[#E6E6E0] flex items-center justify-between gap-4">
+        <div className="shrink-0 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#E6E6E0] flex items-center justify-between gap-4">
           <div>
-            <h2 id="quote-drawer-title" className="font-display text-lg font-semibold text-[#111315]">
+            <h2 id="quote-drawer-title" className="font-display text-base sm:text-lg font-semibold text-[#111315]">
               Lista de Orçamento
             </h2>
             <p className="text-xs text-[#5E656C] font-mono tabular-nums">
               {totals.totalUnits === 0
                 ? 'Nenhum item selecionado'
-                : `${totals.totalUnits} ${totals.totalUnits === 1 ? 'unidade' : 'unidades'} selecionadas`}
+                : `${totals.totalUnits} ${totals.totalUnits === 1 ? 'unidade' : 'unidades'} · ${formatBRL(totals.total)}`}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar lista de orçamento"
-            className="p-2 min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-[#454B52] hover:text-[#111315] border border-[#E2E2DC] rounded-sm cursor-pointer"
+            className="p-2 min-w-[44px] min-h-[44px] sm:min-w-[40px] sm:min-h-[40px] inline-flex items-center justify-center text-[#454B52] hover:text-[#111315] active:bg-[#F3F3EE] border border-[#E2E2DC] rounded-sm cursor-pointer"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-5 pb-[calc(2rem+env(safe-area-inset-bottom,0px))]">
           {confirmedOrder ? (
             <div data-testid="order-confirmation" className="space-y-6">
-              <div className="p-5 bg-[#F3F7F6] border border-[#C6DCD7] rounded-sm">
+              <div className="p-4 sm:p-5 bg-[#F3F7F6] border border-[#C6DCD7] rounded-sm">
                 <p className="font-mono text-xs font-medium text-[#1B3B36] tabular-nums">
                   Protocolo {confirmedOrder.protocol} · {confirmedOrder.createdAt}
                 </p>
@@ -189,7 +197,7 @@ export function QuoteDrawer({
                   href={confirmedOrder.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] bg-[#1B3B36] hover:bg-[#142D29] text-white text-sm font-medium rounded-sm transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[48px] sm:min-h-[44px] bg-[#1B3B36] hover:bg-[#142D29] text-white text-sm font-medium rounded-sm transition-colors"
                 >
                   <span>Enviar Pedido pelo WhatsApp</span>
                   <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -198,7 +206,7 @@ export function QuoteDrawer({
                 <button
                   type="button"
                   onClick={handleCopySummary}
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] border border-[#D4D4CD] hover:border-[#111315] text-[#111315] text-sm font-medium rounded-sm transition-colors cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[48px] sm:min-h-[44px] border border-[#D4D4CD] hover:border-[#111315] text-[#111315] text-sm font-medium rounded-sm transition-colors cursor-pointer"
                 >
                   {copied ? (
                     <>
@@ -219,7 +227,7 @@ export function QuoteDrawer({
                     setConfirmedOrder(null);
                     setCustomer(INITIAL_CUSTOMER);
                   }}
-                  className="w-full py-2 text-xs font-medium text-[#5E656C] hover:text-[#111315] cursor-pointer"
+                  className="w-full py-2.5 min-h-[44px] text-xs font-medium text-[#5E656C] hover:text-[#111315] cursor-pointer"
                 >
                   Iniciar nova lista de orçamento
                 </button>
@@ -237,41 +245,61 @@ export function QuoteDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                className="mt-6 px-5 py-2.5 min-h-[42px] bg-[#1B3B36] hover:bg-[#142D29] text-white text-sm font-medium rounded-sm transition-colors cursor-pointer"
+                className="mt-6 px-5 py-3 min-h-[48px] sm:min-h-[42px] bg-[#1B3B36] hover:bg-[#142D29] text-white text-sm font-medium rounded-sm transition-colors cursor-pointer"
               >
                 Voltar ao catálogo
               </button>
             </div>
           ) : (
             <div className="space-y-6">
-              {/* Volume discount notice */}
-              <div className="p-3.5 bg-[#F6F6F2] border border-[#E4E4DE] rounded-sm text-xs text-[#3D4349]">
-                {totals.discountLabel ? (
-                  <div className="font-medium text-[#1B3B36]">{totals.discountLabel} aplicada.</div>
+              {/* Volume discount progress panel */}
+              <div className="p-3.5 bg-[#F6F6F2] border border-[#E4E4DE] rounded-sm text-xs text-[#3D4349] space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-[#111315]">{volumeProgress.currentTierName}</span>
+                  <span className="font-mono text-[#1B3B36] font-medium tabular-nums">
+                    {volumeProgress.currentDiscountPercent > 0
+                      ? `${volumeProgress.currentDiscountPercent}% OFF ativo`
+                      : `${totals.totalUnits}/10 un.`}
+                  </span>
+                </div>
+
+                <div
+                  role="progressbar"
+                  aria-valuenow={volumeProgress.progressPercent}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Progresso para próxima faixa de desconto por volume"
+                  className="h-1.5 w-full bg-[#E2E2DC] rounded-xs overflow-hidden"
+                >
+                  <div
+                    className="h-full bg-[#1B3B36] transition-all duration-300"
+                    style={{ width: `${volumeProgress.progressPercent}%` }}
+                  />
+                </div>
+
+                {volumeProgress.nextTierTarget !== null && volumeProgress.nextDiscountPercent !== null ? (
+                  <p className="text-[11px] sm:text-xs text-[#565D63]">
+                    Adicione mais{' '}
+                    <span className="font-mono font-medium text-[#111315] tabular-nums">
+                      {volumeProgress.unitsRemaining}
+                    </span>{' '}
+                    {volumeProgress.unitsRemaining === 1 ? 'unidade' : 'unidades'} para liberar{' '}
+                    <span className="font-mono font-medium text-[#1B3B36] tabular-nums">
+                      {volumeProgress.nextDiscountPercent}%
+                    </span>{' '}
+                    de desconto.
+                  </p>
                 ) : (
-                  <div>
-                    Condição progressiva: adicione mais{' '}
-                    <span className="font-mono font-medium text-[#111315] tabular-nums">
-                      {totals.nextTierUnitsNeeded}
-                    </span>{' '}
-                    unidades para liberar 5% de desconto atacado.
-                  </div>
-                )}
-                {totals.discountRate === 0.05 && totals.nextTierUnitsNeeded !== null && (
-                  <div className="mt-1 text-[#5E656C]">
-                    Faltam{' '}
-                    <span className="font-mono font-medium text-[#111315] tabular-nums">
-                      {totals.nextTierUnitsNeeded}
-                    </span>{' '}
-                    unidades para 12% corporativo.
-                  </div>
+                  <p className="text-[11px] sm:text-xs text-[#1B3B36] font-medium">
+                    Condição máxima corporativa (12%) aplicada ao pedido.
+                  </p>
                 )}
               </div>
 
               {/* Line items */}
               <ul className="divide-y divide-[#ECECE6]">
                 {items.map((item) => (
-                  <li key={item.key} className="py-4 flex gap-4">
+                  <li key={item.key} className="py-4 flex gap-3.5 sm:gap-4">
                     <div className="w-16 h-16 bg-[#F2F2ED] border border-[#E6E6E0] rounded-sm overflow-hidden shrink-0">
                       <ProductImage src={item.image} alt={item.name} />
                     </div>
@@ -284,12 +312,12 @@ export function QuoteDrawer({
                           type="button"
                           aria-label={`Remover ${item.name}`}
                           onClick={() => onRemoveItem(item.key)}
-                          className="p-1 text-[#70777F] hover:text-[#9E2A2B] cursor-pointer shrink-0"
+                          className="-mr-2 -mt-2 min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-[#70777F] hover:text-[#9E2A2B] active:bg-[#F6F6F2] rounded-sm cursor-pointer shrink-0"
                         >
                           <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
-                      <p className="text-xs text-[#646B72] mt-0.5">
+                      <p className="text-xs text-[#646B72] mt-0.5 truncate">
                         <span className="font-mono">{item.sku}</span> · {item.finish}
                       </p>
                       {item.customText && (
@@ -304,9 +332,9 @@ export function QuoteDrawer({
                             type="button"
                             aria-label={`Diminuir quantidade de ${item.name}`}
                             onClick={() => onUpdateQuantity(item.key, -1)}
-                            className="p-1.5 min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#30363C] hover:bg-[#F3F3EE] cursor-pointer"
+                            className="p-1.5 min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] inline-flex items-center justify-center text-[#30363C] hover:bg-[#F3F3EE] active:bg-[#EAEAE4] cursor-pointer"
                           >
-                            <Minus className="w-3 h-3" aria-hidden="true" />
+                            <Minus className="w-3.5 h-3.5 sm:w-3 sm:h-3" aria-hidden="true" />
                           </button>
                           <span className="w-9 text-center font-mono text-xs font-medium text-[#111315] tabular-nums">
                             {item.quantity}
@@ -315,9 +343,9 @@ export function QuoteDrawer({
                             type="button"
                             aria-label={`Aumentar quantidade de ${item.name}`}
                             onClick={() => onUpdateQuantity(item.key, 1)}
-                            className="p-1.5 min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#30363C] hover:bg-[#F3F3EE] cursor-pointer"
+                            className="p-1.5 min-w-[40px] min-h-[40px] sm:min-w-[34px] sm:min-h-[34px] inline-flex items-center justify-center text-[#30363C] hover:bg-[#F3F3EE] active:bg-[#EAEAE4] cursor-pointer"
                           >
-                            <Plus className="w-3 h-3" aria-hidden="true" />
+                            <Plus className="w-3.5 h-3.5 sm:w-3 sm:h-3" aria-hidden="true" />
                           </button>
                         </div>
 
@@ -362,13 +390,13 @@ export function QuoteDrawer({
                   Identificação para emissão do protocolo
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 p-1 bg-[#F0F0EB] rounded-sm">
+                <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F0F0EB] rounded-sm">
                   {(['Varejo', 'Corporativo'] as const).map((type) => (
                     <button
                       key={type}
                       type="button"
                       onClick={() => handleCustomerChange('orderType', type)}
-                      className={`py-2 text-xs font-medium rounded-sm transition-colors cursor-pointer ${
+                      className={`py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-sm transition-colors cursor-pointer ${
                         customer.orderType === type
                           ? 'bg-white text-[#111315] shadow-xs'
                           : 'text-[#565D63] hover:text-[#111315]'
@@ -386,10 +414,12 @@ export function QuoteDrawer({
                   <input
                     id="quote-fullname"
                     type="text"
+                    autoComplete="name"
+                    aria-invalid={Boolean(errors.fullName)}
                     value={customer.fullName}
                     onChange={(e) => handleCustomerChange('fullName', e.target.value)}
                     placeholder="Ex.: Rafael Oliveira"
-                    className="w-full px-3 py-2 min-h-[40px] bg-white border border-[#D4D4CD] focus:border-[#1B3B36] rounded-sm text-sm text-[#111315]"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] sm:min-h-[40px] bg-white border border-[#D4D4CD] focus:border-[#1B3B36] rounded-sm text-[16px] sm:text-sm text-[#111315]"
                   />
                   {errors.fullName && (
                     <p className="mt-1 text-xs text-[#9E2A2B]">{errors.fullName}</p>
@@ -404,10 +434,12 @@ export function QuoteDrawer({
                     <input
                       id="quote-company"
                       type="text"
+                      autoComplete="organization"
+                      aria-invalid={Boolean(errors.companyName)}
                       value={customer.companyName}
                       onChange={(e) => handleCustomerChange('companyName', e.target.value)}
                       placeholder="Ex.: Studio Sul Arquitetura"
-                      className="w-full px-3 py-2 min-h-[40px] bg-white border border-[#D4D4CD] focus:border-[#1B3B36] rounded-sm text-sm text-[#111315]"
+                      className="w-full px-3.5 py-2.5 min-h-[44px] sm:min-h-[40px] bg-white border border-[#D4D4CD] focus:border-[#1B3B36] rounded-sm text-[16px] sm:text-sm text-[#111315]"
                     />
                     {errors.companyName && (
                       <p className="mt-1 text-xs text-[#9E2A2B]">{errors.companyName}</p>
@@ -422,10 +454,11 @@ export function QuoteDrawer({
                   <input
                     id="quote-city"
                     type="text"
+                    aria-invalid={Boolean(errors.cityState)}
                     value={customer.cityState}
                     onChange={(e) => handleCustomerChange('cityState', e.target.value)}
                     placeholder="Ex.: Pelotas/RS"
-                    className="w-full px-3 py-2 min-h-[40px] bg-white border border-[#D4D4CD] focus:border-[#1B3B36] rounded-sm text-sm text-[#111315]"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] sm:min-h-[40px] bg-white border border-[#D4D4CD] focus:border-[#1B3B36] rounded-sm text-[16px] sm:text-sm text-[#111315]"
                   />
                   {errors.cityState && (
                     <p className="mt-1 text-xs text-[#9E2A2B]">{errors.cityState}</p>
@@ -434,7 +467,7 @@ export function QuoteDrawer({
 
                 <button
                   type="submit"
-                  className="w-full px-5 py-3 min-h-[44px] bg-[#1B3B36] hover:bg-[#142D29] text-white text-sm font-medium rounded-sm transition-colors cursor-pointer"
+                  className="w-full px-5 py-3 min-h-[48px] sm:min-h-[44px] bg-[#1B3B36] hover:bg-[#142D29] active:scale-[0.99] text-white text-sm font-medium rounded-sm transition-all cursor-pointer"
                 >
                   Gerar Protocolo de Pedido
                 </button>

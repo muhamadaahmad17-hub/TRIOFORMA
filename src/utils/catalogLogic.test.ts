@@ -4,6 +4,7 @@ import {
   addOrUpdateQuoteItem,
   buildQuoteSummaryText,
   calculateQuoteTotals,
+  calculateVolumeProgress,
   filterAndSortProducts,
   formatBRL,
   updateQuoteItemQuantity,
@@ -130,4 +131,32 @@ test('validation rejects incomplete customer and corporate forms and accepts val
     notes: 'Entrega para novembro',
   });
   assert.equal(goodB2B.valid, true);
+});
+
+test('calculateVolumeProgress tracks standard, wholesale, and corporate tier thresholds accurately', () => {
+  const tier0 = calculateVolumeProgress(0);
+  assert.equal(tier0.currentTierName, 'Tabela Padrão');
+  assert.equal(tier0.currentDiscountPercent, 0);
+  assert.equal(tier0.unitsRemaining, 10);
+  assert.equal(tier0.progressPercent, 0);
+
+  const tierStandard = calculateVolumeProgress(4);
+  assert.equal(tierStandard.currentTierName, 'Tabela Padrão');
+  assert.equal(tierStandard.nextTierTarget, 10);
+  assert.equal(tierStandard.unitsRemaining, 6);
+  assert.equal(tierStandard.progressPercent, 40);
+
+  const tierWholesale = calculateVolumeProgress(20);
+  assert.equal(tierWholesale.currentTierName, 'Condição Atacado');
+  assert.equal(tierWholesale.currentDiscountPercent, 5);
+  assert.equal(tierWholesale.nextTierTarget, 30);
+  assert.equal(tierWholesale.unitsRemaining, 10);
+  assert.equal(tierWholesale.progressPercent, 50);
+
+  const tierCorp = calculateVolumeProgress(35);
+  assert.equal(tierCorp.currentTierName, 'Lote Corporativo');
+  assert.equal(tierCorp.currentDiscountPercent, 12);
+  assert.equal(tierCorp.nextTierTarget, null);
+  assert.equal(tierCorp.unitsRemaining, 0);
+  assert.equal(tierCorp.progressPercent, 100);
 });

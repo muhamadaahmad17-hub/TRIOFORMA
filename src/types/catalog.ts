@@ -4,6 +4,19 @@ export type CategoryFilter = 'Todas' | ProductCategory;
 
 export type SortOption = 'default' | 'price-asc' | 'price-desc' | 'name-asc';
 
+export type CatalogViewMode = 'grid' | 'list';
+
+export type MobileSectionId = 'inicio' | 'catalogo' | 'corporativo' | 'atelie';
+
+export interface VolumeTierProgress {
+  currentTierName: string;
+  currentDiscountPercent: number;
+  nextTierTarget: number | null;
+  nextDiscountPercent: number | null;
+  unitsRemaining: number;
+  progressPercent: number;
+}
+
 export interface Product {
   id: number;
   sku: string;

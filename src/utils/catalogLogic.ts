@@ -165,6 +165,50 @@ export function calculateQuoteTotals(items: QuoteItem[]): QuoteTotals {
   };
 }
 
+export function calculateVolumeProgress(totalUnits: number): {
+  currentTierName: string;
+  currentDiscountPercent: number;
+  nextTierTarget: number | null;
+  nextDiscountPercent: number | null;
+  unitsRemaining: number;
+  progressPercent: number;
+} {
+  const safeUnits = Math.max(0, Math.floor(totalUnits));
+
+  if (safeUnits >= 30) {
+    return {
+      currentTierName: 'Lote Corporativo',
+      currentDiscountPercent: 12,
+      nextTierTarget: null,
+      nextDiscountPercent: null,
+      unitsRemaining: 0,
+      progressPercent: 100,
+    };
+  }
+
+  if (safeUnits >= 10) {
+    const progressInBand = ((safeUnits - 10) / 20) * 100;
+    return {
+      currentTierName: 'Condição Atacado',
+      currentDiscountPercent: 5,
+      nextTierTarget: 30,
+      nextDiscountPercent: 12,
+      unitsRemaining: 30 - safeUnits,
+      progressPercent: Math.min(100, Math.round(progressInBand)),
+    };
+  }
+
+  const progressInBand = (safeUnits / 10) * 100;
+  return {
+    currentTierName: 'Tabela Padrão',
+    currentDiscountPercent: 0,
+    nextTierTarget: 10,
+    nextDiscountPercent: 5,
+    unitsRemaining: 10 - safeUnits,
+    progressPercent: Math.min(100, Math.round(progressInBand)),
+  };
+}
+
 export function buildSingleProductWhatsAppUrl(
   product: Product,
   finish?: string,

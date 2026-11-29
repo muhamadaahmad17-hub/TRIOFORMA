@@ -6,12 +6,14 @@ import { EditorialShowcase } from './components/EditorialShowcase';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { QuoteDrawer } from './components/QuoteDrawer';
 import { PRODUCTS } from './data/catalog';
 import type {
   CategoryFilter,
   CorporateInquiryRecord,
+  MobileSectionId,
   Product,
   QuoteItem,
   SortOption,
@@ -45,6 +47,7 @@ export default function App() {
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [quoteDrawerOpen, setQuoteDrawerOpen] = useState(false);
   const [justAddedId, setJustAddedId] = useState<number | null>(null);
+  const [activeMobileSection, setActiveMobileSection] = useState<MobileSectionId>('inicio');
 
   const [quoteItems, setQuoteItems] = useState<QuoteItem[]>(() =>
     loadStoredJson<QuoteItem[]>(QUOTE_STORAGE_KEY, [])
@@ -70,6 +73,31 @@ export default function App() {
     }
   }, [corporateInquiries]);
 
+  useEffect(() => {
+    const sectionIds: MobileSectionId[] = ['inicio', 'catalogo', 'corporativo'];
+    const elements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+
+    if (elements.length === 0 || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible.length > 0) {
+          const id = visible[0].target.id as MobileSectionId;
+          setActiveMobileSection(id);
+        }
+      },
+      { rootMargin: '-25% 0px -55% 0px', threshold: [0.05, 0.2, 0.5] }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
   const filteredProducts = useMemo(
     () => filterAndSortProducts(PRODUCTS, selectedCategory, searchQuery, sortBy),
     [selectedCategory, searchQuery, sortBy]
@@ -77,7 +105,8 @@ export default function App() {
 
   const quoteTotals = useMemo(() => calculateQuoteTotals(quoteItems), [quoteItems]);
 
-  function scrollToSection(id: string) {
+  function scrollToSection(id: MobileSectionId) {
+    setActiveMobileSection(id);
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -135,6 +164,7 @@ export default function App() {
       <Header
         quoteUnitCount={quoteTotals.totalUnits}
         onOpenQuote={() => setQuoteDrawerOpen(true)}
+        onSelectCollection={handleSelectCollectionFromPage}
       />
 
       <main className="flex-1">
@@ -173,6 +203,14 @@ export default function App() {
       </main>
 
       <Footer onSelectCollection={handleSelectCollectionFromPage} />
+
+      <MobileBottomNav
+        activeSection={activeMobileSection}
+        quoteUnitCount={quoteTotals.totalUnits}
+        quoteTotal={quoteTotals.total}
+        onNavigateSection={scrollToSection}
+        onOpenQuote={() => setQuoteDrawerOpen(true)}
+      />
 
       <ProductDetailModal
         product={activeProduct}
