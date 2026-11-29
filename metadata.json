@@ -1,0 +1,8 @@
+{
+  "name": "Remix Trioforma — Estúdio de Objetos \u0026 Manufatura Aditiva",
+  "description": "Catálogo comercial e atendimento corporativo da Trioforma. Objetos decorativos autorais, linha sazonal e brindes executivos em manufatura aditiva de precisão.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
